@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         seco-og-plate-import-points
 // @namespace    seco-og
-// @version      1.20
+// @version      1.21
 // @description  Plate : éditeurs graphiques de points, bords, régions, line loads et point loads ; Frame : éditeur graphique de points (fond PDF calibré optionnel)
 // @match        https://program.groupseco.com/plate3/*
 // @match        https://program.groupseco.com/frame/*
@@ -90,12 +90,13 @@
     help_bd: ['Clique un premier point, puis un second : le bord est créé (clic sur un segment = le sélectionner, Suppr = le supprimer). Plusieurs bords à la fois : cases à cocher du tableau, Ctrl+clic (ou Maj+clic pour une plage) sur les lignes, Ctrl+clic sur les segments du schéma ou Maj enfoncée + cadre tiré sur le schéma (vers la droite : bords entièrement dans le cadre ; vers la gauche : bords touchés), puis « Appliquer à la sélection ». Charge un PDF calibré pour t’en servir de fond : ses échelle et origine sont conservées pour la session.',
       'Klik een eerste punt en dan een tweede: de rand wordt aangemaakt (klik op een segment = selecteren, Del = verwijderen). Meerdere randen tegelijk: vinkjes in de tabel, Ctrl+klik (of Shift+klik voor een reeks) op de rijen, Ctrl+klik op de segmenten van het schema of Shift ingedrukt + kader trekken op het schema (naar rechts: randen volledig in het kader; naar links: geraakte randen), daarna « Toepassen op selectie ». Laad een gekalibreerde pdf als achtergrond: schaal en oorsprong blijven bewaard voor de sessie.',
       'Click a first point, then a second one: the border is created (click a segment = select it, Del = delete it). Several borders at once: table checkboxes, Ctrl+click (or Shift+click for a range) on the rows, Ctrl+click on the diagram segments or hold Shift + drag a box on the diagram (to the right: borders fully inside; to the left: borders touched), then “Apply to selection”. Load a calibrated PDF as background: its scale and origin are kept for the session.'],
-    help_ps: ['Clique sur le schéma pour ajouter un point (accrochage aux sommets du PDF si activé). Clic sur un point = le sélectionner, glisser un point = le déplacer, Suppr = le supprimer. Nom, x, y et appuis (Cx, Cy, Fz : vide = libre ; x = bloqué ; nombre = raideur) sont modifiables dans le tableau. Rouge = existants, bleu = nouveaux.',
-      'Klik op het schema om een punt toe te voegen (magnetisme op de hoekpunten van de pdf indien actief). Klik op een punt = selecteren, een punt slepen = verplaatsen, Del = verwijderen. Naam, x, y en steunpunten (Cx, Cy, Fz: leeg = vrij; x = geblokkeerd; getal = stijfheid) kunnen in de tabel aangepast worden. Rood = bestaand, blauw = nieuw.',
-      'Click on the diagram to add a point (snapping to PDF vertices if enabled). Click a point = select it, drag a point = move it, Del = delete it. Name, x, y and supports (Cx, Cy, Fz: empty = free; x = fixed; number = stiffness) can be edited in the table. Red = existing, blue = new.'],
-    help_psf: ['Clique sur le schéma pour ajouter un point (accrochage aux sommets du PDF si activé). Clic sur un point = le sélectionner, glisser un point = le déplacer, Suppr = le supprimer. Nom, x, y et appuis (Fx, Fy, Cz : vide = libre ; x = bloqué ; nombre = raideur) sont modifiables dans le tableau. Rouge = existants, bleu = nouveaux.',
-      'Klik op het schema om een punt toe te voegen (magnetisme op de hoekpunten van de pdf indien actief). Klik op een punt = selecteren, een punt slepen = verplaatsen, Del = verwijderen. Naam, x, y en steunpunten (Fx, Fy, Cz: leeg = vrij; x = geblokkeerd; getal = stijfheid) kunnen in de tabel aangepast worden. Rood = bestaand, blauw = nieuw.',
-      'Click on the diagram to add a point (snapping to PDF vertices if enabled). Click a point = select it, drag a point = move it, Del = delete it. Name, x, y and supports (Fx, Fy, Cz: empty = free; x = fixed; number = stiffness) can be edited in the table. Red = existing, blue = new.'],
+    help_ps: ['Clique sur le schéma pour ajouter un point (accrochage aux sommets du PDF si activé). Clic sur un point = le sélectionner, glisser un point = le déplacer, Suppr = le supprimer. Nom, x, y et appuis (Cx, Cy, Fz : vide = libre ; x = bloqué ; nombre = raideur) sont modifiables dans le tableau. Rouge = existants, bleu = nouveaux. Près d’un bord, le point s’accroche dessus (losange orange) : il tombe exactement sur son alignement.',
+      'Klik op het schema om een punt toe te voegen (magnetisme op de hoekpunten van de pdf indien actief). Klik op een punt = selecteren, een punt slepen = verplaatsen, Del = verwijderen. Naam, x, y en steunpunten (Cx, Cy, Fz: leeg = vrij; x = geblokkeerd; getal = stijfheid) kunnen in de tabel aangepast worden. Rood = bestaand, blauw = nieuw. Dicht bij een rand klikt het punt erop vast (oranje ruit): het ligt precies op de lijn.',
+      'Click on the diagram to add a point (snapping to PDF vertices if enabled). Click a point = select it, drag a point = move it, Del = delete it. Name, x, y and supports (Cx, Cy, Fz: empty = free; x = fixed; number = stiffness) can be edited in the table. Red = existing, blue = new. Near a border, the point snaps onto it (orange diamond): it lies exactly on its alignment.'],
+    help_psf: ['Clique sur le schéma pour ajouter un point (accrochage aux sommets du PDF si activé). Clic sur un point = le sélectionner, glisser un point = le déplacer, Suppr = le supprimer. Nom, x, y et appuis (Fx, Fy, Cz : vide = libre ; x = bloqué ; nombre = raideur) sont modifiables dans le tableau. Rouge = existants, bleu = nouveaux. Près d’une barre, le point s’accroche dessus (losange orange) : il tombe exactement sur son alignement et Frame coupe la barre en deux.',
+      'Klik op het schema om een punt toe te voegen (magnetisme op de hoekpunten van de pdf indien actief). Klik op een punt = selecteren, een punt slepen = verplaatsen, Del = verwijderen. Naam, x, y en steunpunten (Fx, Fy, Cz: leeg = vrij; x = geblokkeerd; getal = stijfheid) kunnen in de tabel aangepast worden. Rood = bestaand, blauw = nieuw. Dicht bij een ligger klikt het punt erop vast (oranje ruit): het ligt precies op de lijn en Frame snijdt de ligger in twee.',
+      'Click on the diagram to add a point (snapping to PDF vertices if enabled). Click a point = select it, drag a point = move it, Del = delete it. Name, x, y and supports (Fx, Fy, Cz: empty = free; x = fixed; number = stiffness) can be edited in the table. Red = existing, blue = new. Near a beam, the point snaps onto it (orange diamond): it lies exactly on its alignment and Frame cuts the beam in two.'],
+    on_seg: [n => 'sur ' + n, n => 'op ' + n, n => 'on ' + n],
     help_pl: ['Clique librement l’emplacement de la charge sur le schéma (accrochage aux points du modèle et aux sommets du PDF si activé). Fz < 0 = vers le bas. Gris = bords du modèle.',
       'Klik vrij de plaats van de belasting op het schema (magnetisme op de punten van het model en de hoekpunten van de pdf indien actief). Fz < 0 = naar beneden. Grijs = randen van het model.',
       'Click the load location freely on the diagram (snapping to model points and PDF vertices if enabled). Fz < 0 = downwards. Grey = model borders.'],
@@ -727,15 +728,45 @@
       return best;
     }
     // renvoie un point monde {x,y,name?,kind}
+    /* Frame, onglet Points : point exactement sur une barre existante (pour la couper).
+       Extrémités = points actuels du tableau (par nom), sinon ceux de la page. Un sommet PDF proche est projeté sur la barre.
+       Coordonnées non arrondies, pour rester sur l'alignement (barres obliques comprises). */
+    function snapSeg(a, b, vx) {
+      const end = p => loads.find(l => l.name === p.name) || p;
+      let best = null, bd = 8;
+      for (const s of bords) {
+        const A = end(s.a), B = end(s.b), x1 = wsx(A.x), y1 = wsy(A.y), x2 = wsx(B.x), y2 = wsy(B.y);
+        const dx = x2 - x1, dy = y2 - y1, L2 = dx * dx + dy * dy; if (L2 < 1) continue;
+        const t = ((a - x1) * dx + (b - y1) * dy) / L2, Lp = Math.sqrt(L2);
+        if (t * Lp < 8 || (1 - t) * Lp < 8) continue;               // trop près d'une extrémité : c'est le point lui-même
+        const d = Math.hypot(a - x1 - t * dx, b - y1 - t * dy);
+        if (d <= bd) { bd = d; best = { A, B, t }; }
+      }
+      if (!best) return null;
+      const { A, B } = best; let t = best.t;
+      if (vx) {                                                       // sommet du PDF : sa projection sur la barre
+        const ex = B.x - A.x, ey = B.y - A.y, tv = ((vx.x - A.x) * ex + (vx.y - A.y) * ey) / (ex * ex + ey * ey);
+        if (tv > 0 && tv < 1) t = tv;
+      } else {                                                        // sinon : distance depuis l'extrémité arrondie au mm
+        const Lr = Math.hypot(B.x - A.x, B.y - A.y), tr = r3(t * Lr) / Lr;
+        if (tr > 0 && tr < 1) t = tr;
+      }
+      const x = A.x + t * (B.x - A.x), y = A.y + t * (B.y - A.y), cl = v => Math.abs(v - Math.round(v * 1e6) / 1e6) < 1e-9 ? Math.round(v * 1e6) / 1e6 : v;
+      return { x: cl(x), y: cl(y), kind: 'seg', seg: A.name + '-' + B.name, A, B };
+    }
     function snapWorld(a, b) {
       if (S.snapOn && !isRg) {                          // régions : point libre (un sommet tomberait sur un bord)
         let best = null, bd = 11;
         for (const p of pts) { const d = Math.hypot(wsx(p.x) - a, wsy(p.y) - b); if (d <= bd) { bd = d; best = p; } }
         if (best) return { x: best.x, y: best.y, name: best.name, kind: 'pt' };
+        let vx = null;
         if (pdfActive() && calibrated()) {
           const pp = screenToPlan(a, b), v = findVertex(pp, 12 * S.cal.k / Vw.z);
-          if (v) { const r = toReal(v); return { x: r3(r.x), y: r3(r.y), kind: 'vx' }; }
+          if (v) { const r = toReal(v); vx = { x: r3(r.x), y: r3(r.y) }; }
         }
+        const sg = isPs ? snapSeg(a, b, vx) : null;   // onglet Points : accrochage sur les barres (Frame) / bords (Plate)
+        if (sg) return sg;
+        if (vx) return { x: vx.x, y: vx.y, kind: 'vx' };
       }
       const w = s2w(a, b); return { x: r3(w.x), y: r3(w.y), kind: 'free' };
     }
@@ -874,14 +905,19 @@
         if (!p) return; ctx.fillStyle = '#e07b00'; ctx.strokeStyle = '#fff'; ctx.lineWidth = 2;
         ctx.beginPath(); ctx.arc(wsx(p.x), wsy(p.y), 6.5, 0, 7); ctx.fill(); ctx.stroke();
       });
-      if (hs && hs.kind === 'vx') { ctx.strokeStyle = '#1a8a4a'; ctx.lineWidth = 2; ctx.strokeRect(wsx(hs.x) - 6, wsy(hs.y) - 6, 12, 12); }
+      if (hs && hs.kind === 'seg') {                                   // barre accrochée : surlignée + losange
+        ctx.strokeStyle = 'rgba(224,123,0,.55)'; ctx.lineWidth = 6; ctx.beginPath(); ctx.moveTo(wsx(hs.A.x), wsy(hs.A.y)); ctx.lineTo(wsx(hs.B.x), wsy(hs.B.y)); ctx.stroke();
+        const x = wsx(hs.x), y = wsy(hs.y); ctx.fillStyle = '#e07b00'; ctx.strokeStyle = '#fff'; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(x, y - 7); ctx.lineTo(x + 7, y); ctx.lineTo(x, y + 7); ctx.lineTo(x - 7, y); ctx.closePath(); ctx.fill(); ctx.stroke();
+      }
+      else if (hs && hs.kind === 'vx') { ctx.strokeStyle = '#1a8a4a'; ctx.lineWidth = 2; ctx.strokeRect(wsx(hs.x) - 6, wsy(hs.y) - 6, 12, 12); }
       else if (hs && hs.kind === 'free') {
         ctx.strokeStyle = 'rgba(0,0,0,.55)'; ctx.lineWidth = 1; ctx.beginPath();
         ctx.moveTo(hover.x - 8, hover.y); ctx.lineTo(hover.x + 8, hover.y); ctx.moveTo(hover.x, hover.y - 8); ctx.lineTo(hover.x, hover.y + 8); ctx.stroke();
       }
       if (hs) {
         ctx.font = '11px Arial'; ctx.fillStyle = '#1c2733'; ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(255,255,255,.9)';
-        const t = '(' + r2(hs.x) + ' ; ' + r2(hs.y) + ')'; ctx.strokeText(t, hover.x + 12, hover.y + 16); ctx.fillText(t, hover.x + 12, hover.y + 16);
+        const t = (hs.kind === 'seg' ? T('on_seg', hs.seg) + ' ' : '') + '(' + r2(hs.x) + ' ; ' + r2(hs.y) + ')'; ctx.strokeText(t, hover.x + 12, hover.y + 16); ctx.fillText(t, hover.x + 12, hover.y + 16);
       }
       if (box) {                                       // vers la droite = entièrement dedans (trait plein), vers la gauche = touchés (tirets)
         const crossing = box.x1 < box.x0;
