@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         seco-og-plate-import-points
 // @namespace    seco-og
-// @version      1.17
-// @description  Plate : éditeurs graphiques de points, bords, line loads et point loads (fond PDF calibré optionnel)
+// @version      1.18
+// @description  Plate : éditeurs graphiques de points, bords, régions, line loads et point loads (fond PDF calibré optionnel)
 // @match        https://program.groupseco.com/plate3/*
 // @updateURL    https://raw.githubusercontent.com/oghys/Plate/main/seco-og-plate-import-points.meta.js
 // @downloadURL  https://raw.githubusercontent.com/oghys/Plate/main/seco-og-plate-import-points.user.js
@@ -134,6 +134,20 @@
     c_nopts: ['Aucun point : tous les points existants seront supprimés. Continuer ?', 'Geen punten: alle bestaande punten worden verwijderd. Doorgaan?', 'No points: all existing points will be deleted. Continue?'],
     c_nobd: ['Aucun bord défini : tous les bords existants seront supprimés. Continuer ?', 'Geen randen: alle bestaande randen worden verwijderd. Doorgaan?', 'No border defined: all existing borders will be deleted. Continue?'],
     a_nonnum: [l => 'Valeur non numérique dans la ligne ' + l + '.', l => 'Niet-numerieke waarde in de rij ' + l + '.', l => 'Non-numeric value in row ' + l + '.'],
+    rg_btn: ['Éditeur graphique de régions (clic sur le plan, fond PDF optionnel)…', 'Grafische regiobewerker (klik op het plan, pdf-achtergrond optioneel)…', 'Graphical regions editor (click on the plan, optional PDF background)…'],
+    head_rg: ['Plate — éditeur graphique de régions', 'Plate — grafische regiobewerker', 'Plate — graphical regions editor'],
+    apply_rg: ['Appliquer les régions', 'Regio’s toepassen', 'Apply regions'],
+    sec_rg: ['Régions', 'Regio’s', 'Regions'], th_rg: ['Région (x ; y)', 'Regio (x ; y)', 'Region (x ; y)'],
+    rg_new: ['Propriétés de la prochaine région (valeurs par défaut de la page) :', 'Eigenschappen van de volgende regio (standaardwaarden van de pagina):', 'Properties of the next region (page default values):'],
+    rg_reset: ['Reprendre les valeurs par défaut', 'Standaardwaarden herstellen', 'Restore default values'],
+    help_rg: ['Clique à l’intérieur d’une zone délimitée par des bords : une région est créée avec les propriétés ci-dessus (pas d’accrochage : le point ne doit pas tomber sur un bord). Clic sur une région = la sélectionner, glisser = la déplacer, Suppr = la supprimer. h, E, nu, alpha et l’appui restent modifiables dans le tableau. Bleu = nouvelles, brun = existantes.',
+      'Klik binnen een zone die door randen begrensd is: er wordt een regio aangemaakt met de eigenschappen hierboven (geen magnetisme: het punt mag niet op een rand vallen). Klik op een regio = selecteren, slepen = verplaatsen, Del = verwijderen. h, E, nu, alpha en de steun blijven aanpasbaar in de tabel. Blauw = nieuw, bruin = bestaand.',
+      'Click inside an area bounded by borders: a region is created with the properties above (no snapping: the point must not fall on a border). Click a region = select it, drag = move it, Del = delete it. h, E, nu, alpha and the support remain editable in the table. Blue = new, brown = existing.'],
+    h_rg: ['Clique à l’intérieur d’une zone pour y créer une région. Clic sur une région = la sélectionner, glisser = la déplacer, Suppr = la supprimer. Molette = zoom, glisser dans le vide = déplacer.', 'Klik binnen een zone om er een regio aan te maken. Klik op een regio = selecteren, slepen = verplaatsen, Del = verwijderen. Wieltje = zoom, slepen in het lege = verschuiven.', 'Click inside an area to create a region there. Click a region = select it, drag = move it, Del = delete it. Wheel = zoom, drag on empty space = pan.'],
+    a_rgval: [l => 'Valeur manquante ou non numérique (h, E, nu, alpha) pour la région ' + l + '.', l => 'Ontbrekende of niet-numerieke waarde (h, E, nu, alpha) voor regio ' + l + '.', l => 'Missing or non-numeric value (h, E, nu, alpha) for region ' + l + '.'],
+    a_rgdef: ['Valeurs non numériques dans les propriétés de la prochaine région.', 'Niet-numerieke waarden in de eigenschappen van de volgende regio.', 'Non-numeric values in the properties of the next region.'],
+    a_rgbd: [l => 'La région ' + l + ' est sur un bord (ou à moins de 2 cm) : déplace-la à l’intérieur de la zone.', l => 'Regio ' + l + ' ligt op een rand (of op minder dan 2 cm): verplaats ze naar het binnenste van de zone.', l => 'Region ' + l + ' lies on a border (or within 2 cm): move it inside the area.'],
+    c_norg: ['Aucune région : toutes les régions existantes seront supprimées. Continuer ?', 'Geen regio’s: alle bestaande regio’s worden verwijderd. Doorgaan?', 'No region: all existing regions will be deleted. Continue?'],
     c_noload: [n => 'Aucune charge : toutes les ' + n + ' existantes seront supprimées. Continuer ?', n => 'Geen belasting: alle bestaande ' + n + ' worden verwijderd. Doorgaan?', n => 'No load: all existing ' + n + ' will be deleted. Continue?']
   };
   const T = (k, ...a) => { const e = D[k]; if (!e) return k; const v = e[LANGS.indexOf(LANG)] || e[0]; return typeof v === 'function' ? v(...a) : v; };
@@ -165,6 +179,8 @@
   if (bordersForm) initBorders(bordersForm);
   const loadForm = document.querySelector('form[action*="set+loads"]');
   if (loadForm) initLoads(loadForm);
+  const propsForm = document.querySelector('form[action*="set+properties"]');
+  if (propsForm) initRegions(propsForm);
 
 
   /* =====================================================================
@@ -240,6 +256,25 @@
     const ls = langSelect(); b.after(ls);
     ls.after(document.createElement('br'));
     b.onclick = () => openLoadEditor(form, 'borders');
+  }
+
+  /* =====================================================================
+   *  PAGE « PROPERTIES » : régions posées par clic (propriétés par défaut modifiables)
+   * ===================================================================== */
+  function initRegions(form) {
+    const fs = [...form.querySelectorAll('fieldset')].find(f => {
+      const l = f.querySelector('legend');
+      return l && l.textContent.trim() === 'Regions';
+    });
+    if (!fs || document.getElementById('seco-region-btn')) return;
+    const b = document.createElement('button');
+    b.type = 'button'; b.id = 'seco-region-btn';
+    b.dataset.i = 'rg_btn'; b.textContent = T('rg_btn');
+    const legend = fs.querySelector('legend');
+    legend.after(b);
+    const ls = langSelect(); b.after(ls);
+    ls.after(document.createElement('br'));
+    b.onclick = () => openLoadEditor(form, 'regions');
   }
 
   /* --- lecture des points depuis le graphique de la page --- */
@@ -366,16 +401,18 @@
   }
 
   function openLoadEditor(form, kind) {
-    const isPt = kind === 'point', isPs = kind === 'points', isBd = kind === 'borders';
+    const isPt = kind === 'point', isPs = kind === 'points', isBd = kind === 'borders', isRg = kind === 'regions';
     if (isBd && readPoints().length < 2) {
       alert(T('err_nopts'));
       return;
     }
-    const KEY = isBd ? 'bd' : isPs ? 'ps' : isPt ? 'pl' : 'll';
+    const KEY = isBd ? 'bd' : isPs ? 'ps' : isPt ? 'pl' : isRg ? 'rg' : 'll';
     const CFG = isBd
       ? { legend: 'Borders', prefix: 'border', fields: [], cols: ['type', 'division', 'radius'], name: 'bords' }
       : isPs
       ? { legend: 'Points', prefix: 'point', fields: ['name', 'x', 'y', 'Cx', 'Cy', 'Fz'], cols: ['x', 'y', 'Cx', 'Cy', 'Fz'], name: 'points' }
+      : isRg
+      ? { legend: 'Regions', prefix: 'region', fields: ['name', 'x', 'y', 'h', 'E', 'nu', 'alpha', 'support'], cols: ['h', 'E', 'nu', 'alpha', 'support'], name: 'regions' }
       : isPt
       ? { legend: 'Point loads', prefix: 'pointload', fields: ['x', 'y', 'Fz', 'Cx', 'Cy'], cols: ['Fz', 'Cx', 'Cy'], name: 'point loads' }
       : { legend: 'Line loads', prefix: 'lineload', fields: ['x1', 'y1', 'x2', 'y2', 'q1', 'q2', 'c1', 'c2'], cols: ['q1', 'q2', 'c1', 'c2'], name: 'line loads' };
@@ -428,7 +465,9 @@
       const k = (tr.querySelector('input[name="' + CFG.prefix + '__keys"]') || {}).value;
       const gg = n => { const e = tr.querySelector('[name="' + CFG.prefix + '_' + n + '_' + k + '"]'); return e ? e.value : ''; };
       const o = {}; CFG.fields.forEach(f => { o[f] = gg(f); });
-      if (isPt) {
+      if (isRg) {
+        o.x = num(o.x); o.y = num(o.y); o.support = o.support || 'none';
+      } else if (isPt) {
         o.x = num(o.x); o.y = num(o.y);
         const a = near(o.x, o.y); o.label = lab({ name: a && a.name, x: o.x, y: o.y });
       } else {
@@ -437,8 +476,17 @@
         o.label = lab({ name: a && a.name, x: o.x1, y: o.y1 }) + ' → ' + lab({ name: c && c.name, x: o.x2, y: o.y2 });
       }
       return o;
-    }).filter(o => isPt ? (!isNaN(o.x) && !isNaN(o.y)) : (!isNaN(o.x1) && !isNaN(o.y1) && !isNaN(o.x2) && !isNaN(o.y2)));
+    }).filter(o => isPt || isRg ? (!isNaN(o.x) && !isNaN(o.y)) : (!isNaN(o.x1) && !isNaN(o.y1) && !isNaN(o.x2) && !isNaN(o.y2)));
     const nOld = loads.length;
+    // régions : appuis proposés par la page et propriétés par défaut (champs « Default properties »)
+    const supports = [...form.querySelectorAll('select[name="region_support_[region]"] option')].map(o => o.value);
+    if (!supports.includes('none')) supports.unshift('none');
+    if (isRg) loads.forEach(l => { if (!supports.includes(l.support)) supports.push(l.support); });
+    const defVal = f => { const e = form.querySelector('[name="default_' + f + '"]'); return e ? e.value.trim() : ''; };
+    const rdef = { support: 'none' };
+    const resetRdef = () => ['h', 'E', 'nu', 'alpha'].forEach(f => { rdef[f] = defVal(f); });
+    resetRdef();
+    const rgLab = s => (s.name ? s.name + ' ' : '') + '(' + r2(s.x) + ' ; ' + r2(s.y) + ')';
 
     /* ---------- état ---------- */
     const S = { pdf: null, page: null, pageNum: 1, numPages: 1, cals: {}, name: '', vp1: null, vx: null, vy: null, showPdf: true, snapOn: true,
@@ -507,6 +555,10 @@
         '<div class="row"><label><input type="checkbox" id="bd-chain" checked> <span data-i="bd_chain"></span></label></div>' +
         '<div class="row"><button type="button" class="btn" id="bd-closec" disabled data-i="bd_close"></button><button type="button" class="btn" id="bd-stop" disabled data-i="bd_stop"></button></div>' +
         '<div class="row" id="bd-legend"></div></div>' : '') +
+      (isRg ? '<div class="sec" id="rg-set"><div><b data-i="rg_new"></b></div>' +
+        '<div class="row">h <input type="text" id="rg-h" style="width:52px"> m &nbsp; E <input type="text" id="rg-E" style="width:62px"> N/mm² &nbsp; nu <input type="text" id="rg-nu" style="width:46px"></div>' +
+        '<div class="row">alpha <input type="text" id="rg-alpha" style="width:62px"> m/m.°C &nbsp; support <select id="rg-sup"></select> ' +
+        '<button type="button" class="btn" id="rg-reset" data-i="rg_reset"></button></div></div>' : '') +
       '<div class="sec" id="ll-new" style="display:none">' +
       '<div><b id="ll-title"></b></div>' +
       (isPt
@@ -556,7 +608,7 @@
     /* ---------- vue ---------- */
     function fitWorld() {
       let xs = pts.map(p => p.x), ys = pts.map(p => p.y);
-      loads.forEach(l => { if (isBd) return; if (isPt || isPs) { xs.push(l.x); ys.push(l.y); } else { xs.push(l.x1, l.x2); ys.push(l.y1, l.y2); } });
+      loads.forEach(l => { if (isBd) return; if (isPt || isPs || isRg) { xs.push(l.x); ys.push(l.y); } else { xs.push(l.x1, l.x2); ys.push(l.y1, l.y2); } });
       if (S.page && calibrated()) {
         [[0, 0], [S.vp1.width, 0], [0, S.vp1.height], [S.vp1.width, S.vp1.height]].forEach(c => { const r = toReal({ x: c[0], y: c[1] }); xs.push(r.x); ys.push(r.y); });
       }
@@ -620,7 +672,7 @@
     }
     // renvoie un point monde {x,y,name?,kind}
     function snapWorld(a, b) {
-      if (S.snapOn) {
+      if (S.snapOn && !isRg) {                          // régions : point libre (un sommet tomberait sur un bord)
         let best = null, bd = 11;
         for (const p of pts) { const d = Math.hypot(wsx(p.x) - a, wsy(p.y) - b); if (d <= bd) { bd = d; best = p; } }
         if (best) return { x: best.x, y: best.y, name: best.name, kind: 'pt' };
@@ -660,6 +712,7 @@
       }
       if (isBd) return cur ? T('h_from', cur) : T('h_bd');
       if (isPs) return T('h_ps');
+      if (isRg) return T('h_rg');
       if (isPt) return first ? T('h_pl1') : T('h_pl');
       return second ? T('h_ll2') : first ? T('h_from', lab(first)) : T('h_ll');
     }
@@ -708,6 +761,16 @@
           if (s.Cx || s.Cy || s.Fz) { ctx.strokeStyle = '#1a8a4a'; ctx.lineWidth = 2; ctx.strokeRect(x - 8, y - 8, 16, 16); }
           ctx.font = 'bold 13px Arial'; ctx.lineWidth = 3.5; ctx.strokeStyle = 'rgba(255,255,255,.92)'; ctx.fillStyle = isNew ? '#0a3d75' : '#7a0d0d';
           ctx.strokeText(s.name, x + 9, y - 10); ctx.fillText(s.name, x + 9, y - 10);
+          return;
+        }
+        if (isRg) {
+          const x = wsx(s.x), y = wsy(s.y);
+          if (i === sel) { ctx.fillStyle = 'rgba(255,179,0,.6)'; ctx.beginPath(); ctx.arc(x, y, 15, 0, 7); ctx.fill(); }
+          ctx.fillStyle = col; ctx.strokeStyle = '#fff'; ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.moveTo(x, y - 8); ctx.lineTo(x + 8, y); ctx.lineTo(x, y + 8); ctx.lineTo(x - 8, y); ctx.closePath(); ctx.fill(); ctx.stroke();
+          const t = (s.name ? s.name + ' ' : '') + 'h=' + s.h + (s.support && s.support !== 'none' ? ' ' + s.support : '');
+          ctx.lineWidth = 3.5; ctx.strokeStyle = 'rgba(255,255,255,.92)'; ctx.fillStyle = col;
+          ctx.strokeText(t, x + 11, y - 10); ctx.fillText(t, x + 11, y - 10);
           return;
         }
         if (isPt) {
@@ -793,7 +856,8 @@
       const tb = $('#ll-body'); tb.innerHTML = '';
       loads.forEach((s, i) => {
         const tr = document.createElement('tr'); if (i === sel) tr.className = 'sel';
-        tr.innerHTML = (isPs ? '<td style="width:52px"><input data-f="name"></td>' : '<td style="font-size:12px">' + s.label + '</td>') + CFG.cols.map(f => '<td style="width:48px"><input data-f="' + f + '"></td>').join('') +
+        tr.innerHTML = (isPs ? '<td style="width:52px"><input data-f="name"></td>' : '<td style="font-size:12px" class="lb">' + (isRg ? rgLab(s) : s.label) + '</td>') +
+          CFG.cols.map(f => f === 'support' ? '<td style="width:80px"><select data-f="support"></select></td>' : '<td style="width:48px"><input data-f="' + f + '"></td>').join('') +
           '<td style="width:22px"><button type="button" class="btn" style="padding:0 6px" title="' + T('del') + '">✕</button></td>';
         tr.querySelectorAll('input').forEach(inp => {
           const f = inp.dataset.f, numeric = isPs && (f === 'x' || f === 'y');
@@ -804,6 +868,11 @@
             s.edited = true; draw();
           };
         });
+        const sp = tr.querySelector('select[data-f="support"]');
+        if (sp) {
+          supports.forEach(v => { const o = document.createElement('option'); o.value = o.textContent = v; sp.appendChild(o); });
+          sp.value = s.support; sp.onchange = () => { s.support = sp.value; s.edited = true; draw(); };
+        }
         tr.querySelector('button').onclick = ev => { ev.stopPropagation(); loads.splice(i, 1); if (sel >= loads.length) sel = -1; renderTable(); draw(); };
         tr.onmousedown = () => { sel = i; [...tb.children].forEach((r, j) => r.classList.toggle('sel', j === i)); draw(); };
         tb.appendChild(tr);
@@ -1017,6 +1086,15 @@
       $('#bd-closec').onclick = () => { if (cur && chainStart && cur !== chainStart) { addSeg(cur, chainStart); cur = null; chainStart = null; renderTable(); updBd(); draw(); } };
       $('#bd-stop').onclick = () => { cur = null; chainStart = null; updBd(); draw(); };
     }
+    if (isRg) {
+      const ss = $('#rg-sup');
+      supports.forEach(v => { const o = document.createElement('option'); o.value = o.textContent = v; ss.appendChild(o); });
+      const fill = () => { ['h', 'E', 'nu', 'alpha'].forEach(f => { $('#rg-' + f).value = rdef[f]; }); ss.value = rdef.support; };
+      ['h', 'E', 'nu', 'alpha'].forEach(f => { $('#rg-' + f).oninput = e => { rdef[f] = e.target.value.trim(); }; });
+      ss.onchange = () => { rdef.support = ss.value; };
+      $('#rg-reset').onclick = () => { resetRdef(); fill(); };
+      fill();
+    }
     function autoName() {
       const usedN = new Set(loads.map(l => l.name));
       for (let i = 0; i < 26; i++) { const n = String.fromCharCode(65 + i); if (!usedN.has(n)) return n; }
@@ -1050,6 +1128,19 @@
         const row = $('#ll-body').children[sel]; if (row && row.scrollIntoView) row.scrollIntoView({ block: 'nearest' });
         return;
       }
+      if (isRg) {
+        const i = hitPs(a, b);
+        if (i >= 0) { sel = i; }
+        else {
+          if (['h', 'E', 'nu', 'alpha'].some(f => isNaN(num(rdef[f])))) { alert(T('a_rgdef')); return; }
+          const p = snapWorld(a, b);
+          loads.push({ name: '', x: p.x, y: p.y, h: rdef.h, E: rdef.E, nu: rdef.nu, alpha: rdef.alpha, support: rdef.support, edited: true });
+          sel = loads.length - 1;
+        }
+        renderTable(); draw();
+        const row = $('#ll-body').children[sel]; if (row && row.scrollIntoView) row.scrollIntoView({ block: 'nearest' });
+        return;
+      }
       if (armed()) return;
       if (!first) {
         const i = isPt ? -1 : hitLoad(a, b);
@@ -1077,7 +1168,7 @@
       cv.setPointerCapture(e.pointerId);
       const q = pos(e), V = VV();
       drag = { x: q.x, y: q.y, px: V.px, py: V.py, mode: (e.button !== 0 || space) ? 'pan' : 'maybe' };
-      if (isPs && !inPlan && e.button === 0 && !space) {
+      if ((isPs || isRg) && !inPlan && e.button === 0 && !space) {
         const i = hitPs(q.x, q.y);
         if (i >= 0) { drag.mode = 'point'; drag.idx = i; sel = i; renderTable(); draw(); }
       }
@@ -1089,6 +1180,7 @@
         s.x = w.x; s.y = w.y; s.edited = true;
         const row = $('#ll-body').children[drag.idx];
         if (row) row.querySelectorAll('input').forEach(inp => { if (inp.dataset.f === 'x') inp.value = r3(s.x); if (inp.dataset.f === 'y') inp.value = r3(s.y); });
+        if (row && isRg) row.querySelector('.lb').textContent = rgLab(s);
         draw(); return;
       }
       if (drag) {
@@ -1152,6 +1244,31 @@
         closeEd();
         const fsP = [...form.querySelectorAll('fieldset')].find(f => { const l = f.querySelector('legend'); return l && l.textContent.trim() === 'Points'; });
         (fsP ? fsP.querySelector('button[name="submit"]') : form.querySelector('button[name="submit"]')).click();
+        return;
+      }
+      if (isRg) {
+        for (const s of loads) {
+          if (['h', 'E', 'nu', 'alpha'].some(f => isNaN(num(s[f])))) { alert(T('a_rgval', rgLab(s))); return; }
+          const onBd = bords.some(({ a: A, b: B }) => {
+            const dx = B.x - A.x, dy = B.y - A.y, L = dx * dx + dy * dy || 1, t = Math.max(0, Math.min(1, ((s.x - A.x) * dx + (s.y - A.y) * dy) / L));
+            return Math.hypot(s.x - A.x - t * dx, s.y - A.y - t * dy) < 0.02;
+          });
+          if (onBd) { alert(T('a_rgbd', rgLab(s))); return; }
+        }
+        if (!loads.length && !confirm(T('c_norg'))) return;
+        form.querySelectorAll('tr.region_rows').forEach(tr => tr.remove());
+        loads.forEach((s, j) => {
+          const k = j + 1;
+          addHidden(form, 'region__keys', k);
+          addHidden(form, 'region_name_' + k, s.name || '');              // vide pour une nouvelle région : Plate la nomme
+          addHidden(form, 'region_x_' + k, s.x);
+          addHidden(form, 'region_y_' + k, s.y);
+          ['h', 'E', 'nu', 'alpha'].forEach(f => addHidden(form, 'region_' + f + '_' + k, String(s[f]).trim().replace(',', '.')));
+          addHidden(form, 'region_support_' + k, s.support || 'none');
+        });
+        closeEd();
+        const fsR = [...form.querySelectorAll('fieldset')].find(f => { const l = f.querySelector('legend'); return l && l.textContent.trim() === 'Regions'; });
+        (fsR.querySelector('button[name="submit"]') || form.querySelector('button[name="submit"]')).click();
         return;
       }
       if (isBd) {
