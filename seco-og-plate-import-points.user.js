@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         seco-og-plate-import-points
 // @namespace    seco-og
-// @version      1.18
+// @version      1.19
 // @description  Plate : éditeurs graphiques de points, bords, régions, line loads et point loads (fond PDF calibré optionnel)
 // @match        https://program.groupseco.com/plate3/*
 // @updateURL    https://raw.githubusercontent.com/oghys/Plate/main/seco-og-plate-import-points.meta.js
@@ -65,13 +65,18 @@
     bd_chain: ['Enchaîner (le point cliqué devient le départ suivant)', 'Aaneenschakelen (het aangeklikte punt wordt het volgende beginpunt)', 'Chain (the clicked point becomes the next start)'],
     bd_close: ['Fermer le contour', 'Contour sluiten', 'Close the outline'],
     bd_stop: ['Interrompre la chaîne (Échap)', 'Keten onderbreken (Esc)', 'Stop the chain (Esc)'],
+    bd_msel: [n => 'Sélection : ' + n + ' bord' + (n > 1 ? 's' : ''), n => 'Selectie: ' + n + ' rand' + (n > 1 ? 'en' : ''), n => 'Selection: ' + n + ' border' + (n > 1 ? 's' : '')],
+    bd_mapply: ['Appliquer à la sélection', 'Toepassen op selectie', 'Apply to selection'],
+    bd_mclear: ['Tout désélectionner', 'Alles deselecteren', 'Clear selection'],
+    bd_keep: ['inchangé', 'ongewijzigd', 'unchanged'],
+    bd_all: ['Tout sélectionner', 'Alles selecteren', 'Select all'],
     empty: ['(vide)', '(leeg)', '(empty)'],
     diff: ['valeurs différentes au point d’arrivée', 'andere waarden in het eindpunt', 'different values at the end point'],
     add: ['Ajouter (Entrée)', 'Toevoegen (Enter)', 'Add (Enter)'],
     cancel2: ['Annuler (Échap)', 'Annuleren (Esc)', 'Cancel (Esc)'],
-    help_bd: ['Clique un premier point, puis un second : le bord est créé (clic sur un segment = le sélectionner, Suppr = le supprimer). Charge un PDF calibré pour t’en servir de fond : ses échelle et origine sont conservées pour la session.',
-      'Klik een eerste punt en dan een tweede: de rand wordt aangemaakt (klik op een segment = selecteren, Del = verwijderen). Laad een gekalibreerde pdf als achtergrond: schaal en oorsprong blijven bewaard voor de sessie.',
-      'Click a first point, then a second one: the border is created (click a segment = select it, Del = delete it). Load a calibrated PDF as background: its scale and origin are kept for the session.'],
+    help_bd: ['Clique un premier point, puis un second : le bord est créé (clic sur un segment = le sélectionner, Suppr = le supprimer). Plusieurs bords à la fois : cases à cocher du tableau, Ctrl+clic (ou Maj+clic pour une plage) sur les lignes, Ctrl+clic sur les segments du schéma ou Maj enfoncée + cadre tiré sur le schéma (vers la droite : bords entièrement dans le cadre ; vers la gauche : bords touchés), puis « Appliquer à la sélection ». Charge un PDF calibré pour t’en servir de fond : ses échelle et origine sont conservées pour la session.',
+      'Klik een eerste punt en dan een tweede: de rand wordt aangemaakt (klik op een segment = selecteren, Del = verwijderen). Meerdere randen tegelijk: vinkjes in de tabel, Ctrl+klik (of Shift+klik voor een reeks) op de rijen, Ctrl+klik op de segmenten van het schema of Shift ingedrukt + kader trekken op het schema (naar rechts: randen volledig in het kader; naar links: geraakte randen), daarna « Toepassen op selectie ». Laad een gekalibreerde pdf als achtergrond: schaal en oorsprong blijven bewaard voor de sessie.',
+      'Click a first point, then a second one: the border is created (click a segment = select it, Del = delete it). Several borders at once: table checkboxes, Ctrl+click (or Shift+click for a range) on the rows, Ctrl+click on the diagram segments or hold Shift + drag a box on the diagram (to the right: borders fully inside; to the left: borders touched), then “Apply to selection”. Load a calibrated PDF as background: its scale and origin are kept for the session.'],
     help_ps: ['Clique sur le schéma pour ajouter un point (accrochage aux sommets du PDF si activé). Clic sur un point = le sélectionner, glisser un point = le déplacer, Suppr = le supprimer. Nom, x, y et appuis (Cx, Cy, Fz : vide = libre ; x = bloqué ; nombre = raideur) sont modifiables dans le tableau. Rouge = existants, bleu = nouveaux.',
       'Klik op het schema om een punt toe te voegen (magnetisme op de hoekpunten van de pdf indien actief). Klik op een punt = selecteren, een punt slepen = verplaatsen, Del = verwijderen. Naam, x, y en steunpunten (Cx, Cy, Fz: leeg = vrij; x = geblokkeerd; getal = stijfheid) kunnen in de tabel aangepast worden. Rood = bestaand, blauw = nieuw.',
       'Click on the diagram to add a point (snapping to PDF vertices if enabled). Click a point = select it, drag a point = move it, Del = delete it. Name, x, y and supports (Cx, Cy, Fz: empty = free; x = fixed; number = stiffness) can be edited in the table. Red = existing, blue = new.'],
@@ -90,7 +95,7 @@
     h_scale: ['Échelle : clique deux points dont tu connais la distance réelle.', 'Schaal: klik twee punten waarvan je de werkelijke afstand kent.', 'Scale: click two points whose real distance you know.'],
     h_origin: ['Origine : clique le point du plan qui correspond à (0 ; 0) de Plate.', 'Oorsprong: klik het punt van het plan dat overeenkomt met (0 ; 0) van Plate.', 'Origin: click the point on the plan that matches (0 ; 0) in Plate.'],
     h_from: [n => 'Point de départ : ' + n + ' → clique le point d’arrivée (Échap = annuler).', n => 'Beginpunt: ' + n + ' → klik het eindpunt (Esc = annuleren).', n => 'Start point: ' + n + ' → click the end point (Esc = cancel).'],
-    h_bd: ['Clique un premier point, puis un second : le bord est créé. Clic sur un segment = le sélectionner. Molette = zoom, glisser = déplacer.', 'Klik een eerste punt en dan een tweede: de rand wordt aangemaakt. Klik op een segment = selecteren. Wieltje = zoom, slepen = verschuiven.', 'Click a first point, then a second one: the border is created. Click a segment = select it. Wheel = zoom, drag = pan.'],
+    h_bd: ['Clique un premier point, puis un second : le bord est créé. Clic sur un segment = le sélectionner (Ctrl+clic ou Maj + cadre = sélection multiple). Molette = zoom, glisser = déplacer.', 'Klik een eerste punt en dan een tweede: de rand wordt aangemaakt. Klik op een segment = selecteren (Ctrl+klik of Shift + kader = meervoudige selectie). Wieltje = zoom, slepen = verschuiven.', 'Click a first point, then a second one: the border is created. Click a segment = select it (Ctrl+click or Shift + box = multiple selection). Wheel = zoom, drag = pan.'],
     h_ps: ['Clique pour ajouter un point. Clic sur un point = le sélectionner, glisser = le déplacer, Suppr = le supprimer. Molette = zoom, glisser dans le vide = déplacer.', 'Klik om een punt toe te voegen. Klik op een punt = selecteren, slepen = verplaatsen, Del = verwijderen. Wieltje = zoom, slepen in het lege = verschuiven.', 'Click to add a point. Click a point = select it, drag = move it, Del = delete it. Wheel = zoom, drag on empty space = pan.'],
     h_pl1: ['Entre Fz, Cx, Cy dans le panneau de droite, puis Entrée (Échap = annuler).', 'Geef Fz, Cx, Cy in het rechterpaneel in en druk op Enter (Esc = annuleren).', 'Enter Fz, Cx, Cy in the right panel, then Enter (Esc = cancel).'],
     h_pl: ['Clique l’emplacement de la point load sur le schéma. Clic sur une charge existante = la sélectionner. Molette = zoom, glisser = déplacer.', 'Klik de plaats van de point load op het schema. Klik op een bestaande belasting = selecteren. Wieltje = zoom, slepen = verschuiven.', 'Click the point load location on the diagram. Click an existing load = select it. Wheel = zoom, drag = pan.'],
@@ -461,6 +466,8 @@
     const byName = firstByName;
     const bdef = { type: types.includes('simple') ? 'simple' : types[0], division: '2' };
     let cur = null, chainStart = null;
+    const msel = new Set();                            // bords : sélection multiple (indices dans loads)
+    let clickMod = false, box = null, anchor = -1;  // anchor : ligne de départ d'une plage Maj+clic                // box : cadre de sélection {x0,y0,x1,y1} (écran)
     let loads = isPs ? formPts : isBd ? readBorders(form).map(s => Object.assign(s, { label: s.from + ' → ' + s.to })) : [...form.querySelectorAll('tr.' + CFG.prefix + '_rows')].map(tr => {
       const k = (tr.querySelector('input[name="' + CFG.prefix + '__keys"]') || {}).value;
       const gg = n => { const e = tr.querySelector('[name="' + CFG.prefix + '_' + n + '_' + k + '"]'); return e ? e.value : ''; };
@@ -554,6 +561,9 @@
       (isBd ? '<div class="sec" id="ll-bdset"><div class="row"><span data-i="bd_new"></span> <span data-i="bd_type"></span> <select id="bd-type"></select> <span data-i="bd_div"></span> <input type="text" id="bd-div" style="width:46px"></div>' +
         '<div class="row"><label><input type="checkbox" id="bd-chain" checked> <span data-i="bd_chain"></span></label></div>' +
         '<div class="row"><button type="button" class="btn" id="bd-closec" disabled data-i="bd_close"></button><button type="button" class="btn" id="bd-stop" disabled data-i="bd_stop"></button></div>' +
+        '<div class="row" id="bd-multi"><b id="bd-mcnt"></b> <span data-i="bd_type"></span> <select id="bd-mtype"><option value="" data-i="bd_keep"></option></select>' +
+        ' <span data-i="bd_div"></span> <input type="text" id="bd-mdiv" style="width:46px" data-ip="bd_keep"></div>' +
+        '<div class="row"><button type="button" class="btn" id="bd-mapply" data-i="bd_mapply"></button><button type="button" class="btn" id="bd-mclear" data-i="bd_mclear"></button></div>' +
         '<div class="row" id="bd-legend"></div></div>' : '') +
       (isRg ? '<div class="sec" id="rg-set"><div><b data-i="rg_new"></b></div>' +
         '<div class="row">h <input type="text" id="rg-h" style="width:52px"> m &nbsp; E <input type="text" id="rg-E" style="width:62px"> N/mm² &nbsp; nu <input type="text" id="rg-nu" style="width:46px"></div>' +
@@ -570,7 +580,7 @@
       '</div>' +
       '<div class="sec mut" data-i="help_' + KEY + '"></div>' +
       '<div class="sec" style="padding-bottom:2px"><b data-i="sec_' + KEY + '"></b> <span id="ll-cnt"></span></div>' +
-      '<div class="tw"><table><thead><tr><th data-i="th_' + KEY + '"></th>' + CFG.cols.map(c => isBd ? '<th data-i="th_' + { type: 'type', division: 'div', radius: 'rad' }[c] + '"></th>' : '<th>' + c + '</th>').join('') + '<th></th></tr></thead><tbody id="ll-body"></tbody></table></div>' +
+      '<div class="tw"><table><thead><tr>' + (isBd ? '<th style="width:20px"><input type="checkbox" id="bd-all" data-it="bd_all" style="width:auto"></th>' : '') + '<th data-i="th_' + KEY + '"></th>' + CFG.cols.map(c => isBd ? '<th data-i="th_' + { type: 'type', division: 'div', radius: 'rad' }[c] + '"></th>' : '<th>' + c + '</th>').join('') + '<th></th></tr></thead><tbody id="ll-body"></tbody></table></div>' +
       '</aside></div>';
     document.body.appendChild(ov);
     const $ = s => ov.querySelector(s);
@@ -745,7 +755,7 @@
         if (isBd) {
           const p = byName[s.from], q = byName[s.to]; if (!p || !q) return;
           const x1 = wsx(p.x), y1 = wsy(p.y), x2 = wsx(q.x), y2 = wsy(q.y), cb = colOf(s.type);
-          if (i === sel) { ctx.strokeStyle = 'rgba(255,179,0,.55)'; ctx.lineWidth = 10; ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke(); }
+          if (i === sel || msel.has(i)) { ctx.strokeStyle = 'rgba(255,179,0,.55)'; ctx.lineWidth = 10; ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke(); }
           ctx.strokeStyle = cb; ctx.lineWidth = 3.5; ctx.setLineDash(s.type === 'free' ? [7, 6] : []);
           ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke(); ctx.setLineDash([]);
           arrow((x1 + x2) / 2, (y1 + y2) / 2, Math.atan2(y2 - y1, x2 - x1), cb);
@@ -827,6 +837,12 @@
         ctx.font = '11px Arial'; ctx.fillStyle = '#1c2733'; ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(255,255,255,.9)';
         const t = '(' + r2(hs.x) + ' ; ' + r2(hs.y) + ')'; ctx.strokeText(t, hover.x + 12, hover.y + 16); ctx.fillText(t, hover.x + 12, hover.y + 16);
       }
+      if (box) {                                       // vers la droite = entièrement dedans (trait plein), vers la gauche = touchés (tirets)
+        const crossing = box.x1 < box.x0;
+        ctx.fillStyle = crossing ? 'rgba(26,138,74,.10)' : 'rgba(11,92,171,.10)'; ctx.strokeStyle = crossing ? '#1a8a4a' : '#0b5cab'; ctx.lineWidth = 1.5;
+        ctx.setLineDash(crossing ? [6, 4] : []);
+        ctx.fillRect(box.x0, box.y0, box.x1 - box.x0, box.y1 - box.y0); ctx.strokeRect(box.x0, box.y0, box.x1 - box.x0, box.y1 - box.y0); ctx.setLineDash([]);
+      }
       $('#ll-hint').textContent = hintText();
     }
 
@@ -834,8 +850,8 @@
     function renderBdTable() {
       const tb = $('#ll-body'); tb.innerHTML = '';
       loads.forEach((s, i) => {
-        const tr = document.createElement('tr'); if (i === sel) tr.className = 'sel';
-        tr.innerHTML = '<td style="font-size:12px">' + s.from + ' → ' + s.to + '</td><td><select></select></td>' +
+        const tr = document.createElement('tr'); if (i === sel || msel.has(i)) tr.className = 'sel';
+        tr.innerHTML = '<td style="width:20px"><input type="checkbox" class="ck" style="width:auto"></td><td style="font-size:12px">' + s.from + ' → ' + s.to + '</td><td><select></select></td>' +
           '<td style="width:44px"><input class="dv"></td><td style="width:54px"><input class="rd" placeholder="m"></td>' +
           '<td style="width:22px"><button type="button" class="btn" style="padding:0 6px" title="' + T('del') + '">✕</button></td>';
         const se = tr.querySelector('select');
@@ -845,11 +861,54 @@
         se.onchange = () => { s.type = se.value; draw(); };
         tr.querySelector('.dv').oninput = e => { s.division = e.target.value; };
         tr.querySelector('.rd').oninput = e => { s.radius = e.target.value; };
-        tr.querySelector('button').onclick = ev => { ev.stopPropagation(); loads.splice(i, 1); if (sel >= loads.length) sel = -1; renderTable(); draw(); };
-        tr.onmousedown = () => { sel = i; [...tb.children].forEach((rw, j) => rw.classList.toggle('sel', j === i)); draw(); };
+        const ck = tr.querySelector('.ck'); ck.checked = msel.has(i);
+        ck.onmousedown = ev => ev.stopPropagation();
+        const range = j0 => { for (let j = Math.min(j0, i); j <= Math.max(j0, i); j++) msel.add(j); };
+        ck.onclick = ev => {                           // Maj+clic sur une case : coche toute la plage depuis l'ancre
+          if (ev.shiftKey && anchor >= 0) range(anchor); else if (ck.checked) msel.add(i); else msel.delete(i);
+          anchor = i; markBd();
+        };
+        tr.querySelector('button').onclick = ev => { ev.stopPropagation(); loads.splice(i, 1); msel.clear(); anchor = -1; if (sel >= loads.length) sel = -1; renderTable(); draw(); };
+        tr.onmousedown = ev => {                       // comme l'Explorateur : clic = ce bord, Ctrl = ajoute/retire, Maj = plage depuis l'ancre
+          if (ev.shiftKey && anchor >= 0) { ev.preventDefault(); if (!(ev.ctrlKey || ev.metaKey)) msel.clear(); range(anchor); sel = i; }
+          else if (ev.ctrlKey || ev.metaKey) { if (msel.has(i)) msel.delete(i); else msel.add(i); anchor = i; }
+          else { sel = i; anchor = i; msel.clear(); msel.add(i); }
+          markBd();
+        };
         tb.appendChild(tr);
       });
       $('#ll-cnt').textContent = '(' + loads.length + ')';
+      updMulti();
+    }
+    function boxSelect(b) {
+      const xa = Math.min(b.x0, b.x1), xb = Math.max(b.x0, b.x1), ya = Math.min(b.y0, b.y1), yb = Math.max(b.y0, b.y1);
+      const inside = (x, y) => x >= xa && x <= xb && y >= ya && y <= yb;
+      const touches = (x1, y1, x2, y2) => {             // découpage de Liang-Barsky du segment par le cadre
+        let t0 = 0, t1 = 1; const dx = x2 - x1, dy = y2 - y1;
+        for (const [pp, qq] of [[-dx, x1 - xa], [dx, xb - x1], [-dy, y1 - ya], [dy, yb - y1]]) {
+          if (pp === 0) { if (qq < 0) return false; continue; }
+          const r = qq / pp;
+          if (pp < 0) { if (r > t1) return false; if (r > t0) t0 = r; } else { if (r < t0) return false; if (r < t1) t1 = r; }
+        }
+        return true;
+      };
+      const crossing = b.x1 < b.x0;
+      loads.forEach((s, i) => {
+        const p = byName[s.from], q = byName[s.to]; if (!p || !q) return;
+        const x1 = wsx(p.x), y1 = wsy(p.y), x2 = wsx(q.x), y2 = wsy(q.y);
+        if (crossing ? touches(x1, y1, x2, y2) : (inside(x1, y1) && inside(x2, y2))) msel.add(i);
+      });
+      markBd();
+    }
+    function markBd() {                                // surlignage des lignes + cases sans reconstruire le tableau
+      [...$('#ll-body').children].forEach((rw, j) => { rw.classList.toggle('sel', j === sel || msel.has(j)); const c = rw.querySelector('.ck'); if (c) c.checked = msel.has(j); });
+      updMulti(); draw();
+    }
+    function updMulti() {
+      if (!isBd) return;
+      $('#bd-mcnt').textContent = T('bd_msel', msel.size);
+      $('#bd-mapply').disabled = $('#bd-mclear').disabled = !msel.size;
+      const all = $('#bd-all'); all.checked = !!loads.length && msel.size === loads.length;
     }
     function renderTable() {
       if (isBd) { renderBdTable(); return; }
@@ -1082,6 +1141,15 @@
       ts.value = bdef.type; $('#bd-div').value = bdef.division;
       ts.onchange = () => { bdef.type = ts.value; };
       $('#bd-div').oninput = e => { bdef.division = e.target.value; };
+      const mt = $('#bd-mtype');
+      types.forEach(tp => { const o = document.createElement('option'); o.value = o.textContent = tp; mt.appendChild(o); });
+      $('#bd-mapply').onclick = () => {
+        const tp = mt.value, dv = $('#bd-mdiv').value.trim();
+        msel.forEach(j => { const s = loads[j]; if (!s) return; if (tp) s.type = tp; if (dv) s.division = dv; s.edited = true; });
+        renderTable(); draw();
+      };
+      $('#bd-mclear').onclick = () => { msel.clear(); markBd(); };
+      $('#bd-all').onchange = e => { msel.clear(); if (e.target.checked) loads.forEach((_, j) => msel.add(j)); markBd(); };
       $('#bd-legend').innerHTML = types.map(tp => '<span class="lg"><i style="background:' + colOf(tp) + '"></i>' + tp + '</span>').join('');
       $('#bd-closec').onclick = () => { if (cur && chainStart && cur !== chainStart) { addSeg(cur, chainStart); cur = null; chainStart = null; renderTable(); updBd(); draw(); } };
       $('#bd-stop').onclick = () => { cur = null; chainStart = null; updBd(); draw(); };
@@ -1110,7 +1178,8 @@
           else { addSeg(cur, p.name); if ($('#bd-chain').checked) cur = p.name; else { cur = null; chainStart = null; } }
         } else {
           const i = hitSeg(a, b);
-          if (i >= 0) sel = i; else { cur = null; chainStart = null; }
+          if (i >= 0 && clickMod) { if (msel.has(i)) msel.delete(i); else msel.add(i); }
+          else if (i >= 0) { sel = i; anchor = i; msel.clear(); msel.add(i); } else { cur = null; chainStart = null; }
         }
         renderTable(); updBd(); draw(); return;
       }
@@ -1168,6 +1237,7 @@
       cv.setPointerCapture(e.pointerId);
       const q = pos(e), V = VV();
       drag = { x: q.x, y: q.y, px: V.px, py: V.py, mode: (e.button !== 0 || space) ? 'pan' : 'maybe' };
+      if (isBd && !inPlan && e.button === 0 && !space && e.shiftKey) drag.mode = 'box';
       if ((isPs || isRg) && !inPlan && e.button === 0 && !space) {
         const i = hitPs(q.x, q.y);
         if (i >= 0) { drag.mode = 'point'; drag.idx = i; sel = i; renderTable(); draw(); }
@@ -1183,6 +1253,10 @@
         if (row && isRg) row.querySelector('.lb').textContent = rgLab(s);
         draw(); return;
       }
+      if (drag && drag.mode === 'box') {
+        box = Math.hypot(q.x - drag.x, q.y - drag.y) > 4 ? { x0: drag.x, y0: drag.y, x1: q.x, y1: q.y } : null;
+        draw(); return;
+      }
       if (drag) {
         if (drag.mode === 'maybe' && Math.hypot(q.x - drag.x, q.y - drag.y) > 4) drag.mode = 'pan';
         if (drag.mode === 'pan') { V.px = drag.px + q.x - drag.x; V.py = drag.py + q.y - drag.y; blit(); scheduleRender(); }
@@ -1191,7 +1265,12 @@
     };
     cv.onpointerup = e => {
       const d = drag; drag = null;
-      if (d && d.mode === 'maybe') { const q = pos(e); click(q.x, q.y); }
+      if (d && d.mode === 'box') {
+        const b = box; box = null;
+        if (b) { boxSelect(b); return; }
+        d.mode = 'maybe';                                // Maj+clic sans glisser : comme un Ctrl+clic
+      }
+      if (d && d.mode === 'maybe') { const q = pos(e); clickMod = e.ctrlKey || e.metaKey || e.shiftKey; click(q.x, q.y); clickMod = false; }
     };
     cv.onpointerleave = () => { if (!drag) { hover = null; draw(); } };
 
@@ -1199,6 +1278,9 @@
       const tag = (e.target.tagName || '').toLowerCase();
       if (tag === 'input' || tag === 'select' || tag === 'textarea') return;
       if (e.key === 'Escape') cancelNew();
+      else if ((e.key === 'Delete' || e.key === 'Backspace') && isBd && msel.size && !inPlan) {
+        loads = loads.filter((_, j) => !msel.has(j)); msel.clear(); anchor = -1; sel = -1; renderTable(); draw();
+      }
       else if (e.key === 'Delete' || e.key === 'Backspace') { if (sel >= 0 && !inPlan) { loads.splice(sel, 1); sel = -1; renderTable(); draw(); } }
       else if (e.code === 'Space') { space = true; e.preventDefault(); }
     };
